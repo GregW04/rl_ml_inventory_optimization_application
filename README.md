@@ -131,6 +131,10 @@ and the `tracking.py` API.
 
 Place VN2 CSVs in `data/` (included in this repo):
 
+The CSVs are the official VN2 data by Nicolas Vandeput (SupChains), from [SupChains/VN2](https://github.com/SupChains/VN2)
+(DOI [10.5281/zenodo.23265105](https://doi.org/10.5281/zenodo.23265105)), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). File names are shortened; the contents are unchanged.
+
 - `Week0-*-Sales.csv` … `Week8-*-Sales.csv` — weekly sales panels
 - `Week0-InStock.csv` — in-stock flags
 - `Week0-Master.csv` — product/store hierarchy

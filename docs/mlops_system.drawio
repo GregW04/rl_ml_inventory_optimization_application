@@ -1,0 +1,718 @@
+<mxfile host="app.diagrams.net" agent="Claude" version="22.1.0">
+  <diagram id="p1" name="1 System overview">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2100" pageHeight="1660" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;font style=&quot;font-size:20px&quot;&gt;&lt;b&gt;VN2 MLOps system: the whole picture&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Code and CI/CD on top, the weekly Airflow cycle in the middle, MLflow below as the system of record. Page 2: the cycle and its decisions · page 3: which experiment and DAG is which · page 4: drift monitoring." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Colors&lt;/b&gt;: &lt;font color=&quot;#6c8ebf&quot;&gt;■&lt;/font&gt; code, CI/CD · &lt;font color=&quot;#d6b656&quot;&gt;■&lt;/font&gt; data, output · &lt;font color=&quot;#0e8088&quot;&gt;■&lt;/font&gt; orchestration · &lt;font color=&quot;#d79b00&quot;&gt;■&lt;/font&gt; monitoring, decisions (CT) · &lt;font color=&quot;#9673a6&quot;&gt;■&lt;/font&gt; MLflow · &lt;font color=&quot;#82b366&quot;&gt;■&lt;/font&gt; models · &lt;font color=&quot;#b85450&quot;&gt;■&lt;/font&gt; guards · &lt;font color=&quot;#666666&quot;&gt;■&lt;/font&gt; state, tools&lt;br&gt;&lt;b&gt;Lines&lt;/b&gt;: solid = automatic · dashed = manual or feedback" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;strokeColor=#666666;fillColor=#ffffff;rounded=1;spacingLeft=8;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="1330" y="14" width="730" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="z_ci" value="CODE → CI / CD   (continuous integration of the code, a release gate, and the frozen rules)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#f5f9fe;strokeColor=#6c8ebf;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="2020" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="ci1" value="&lt;b&gt;1 · Developer + git&lt;/b&gt;&lt;br&gt;branch experiment/beating_base_stock&lt;br&gt;pyproject + uv.lock: one pinned environment&lt;br&gt;requirements.txt exported from the lock" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="20" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ci2" value="&lt;b&gt;2 · pre-commit&lt;/b&gt; (each commit)&lt;br&gt;ruff · yaml and toml checks · merge-conflict guard&lt;br&gt;large-file guard: the MLflow DB, joblibs and PDFs never reach git" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="356" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ci3" value="&lt;b&gt;3 · GitHub Actions CI&lt;/b&gt; (push, PR)&lt;br&gt;lint: ruff on src, app, tests, airflow&lt;br&gt;test: uv sync --locked, pytest (not slow)&lt;br&gt;dags: Airflow 3.3.2 venv + DAG tests" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="692" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ci4" value="&lt;b&gt;4 · Local release gate&lt;/b&gt;&lt;br&gt;full suite incl. the slow end-to-end tests (cycle, retune, RL in the loop)&lt;br&gt;+ a count of files in the live MLflow store: tests must leave it unchanged" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="1028" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ci5" value="&lt;b&gt;5 · Git tag ops-rules-v1&lt;/b&gt;&lt;br&gt;freezes the rules (version 03f2617e8ceb): fixed 13-week refits, bias 0.74 / 2, RL promotion guards&lt;br&gt;CD of the code: no auto-deploy" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="1364" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ci6" value="&lt;b&gt;6 · Live guard&lt;/b&gt;&lt;br&gt;the live environment refuses to run unless its rules are the frozen ones and the git tree is clean" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ci">
+          <mxGeometry x="1700" y="50" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="z_data" value="DATA" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fffaea;strokeColor=#d6b656;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="340" width="400" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" value="&lt;b&gt;VN2 data files&lt;/b&gt;&lt;br&gt;Week0: sales, in-stock flags, master, initial state (to 2024-04-08)&lt;br&gt;Week1 … Week8: the nine live weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_data">
+          <mxGeometry x="20" y="40" width="360" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" value="&lt;b&gt;Weekly drop&lt;/b&gt; (ops/&amp;lt;env&amp;gt;/drops)&lt;br&gt;sim: cut from Week0 at the as-of week&lt;br&gt;live: one file released per week, written atomically" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_data">
+          <mxGeometry x="20" y="170" width="360" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="z_af" value="ORCHESTRATION: Airflow 3.3.2 · http://127.0.0.1:8080" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#eef9fa;strokeColor=#0e8088;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="480" y="340" width="1000" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="hub" value="&lt;b&gt;One DAG per environment, vn2_&amp;lt;env&amp;gt; = the weekly cycle&lt;/b&gt;&lt;br&gt;drop → ingest → score → monitor → decide → &lt;i&gt;[refit]&lt;/i&gt; → forecast → &lt;i&gt;[retrain]&lt;/i&gt; → order → report (page 2)&lt;br&gt;• weekly Monday run; catchup replays history one week at a time; a failed week stops the next&lt;br&gt;• pool heavy = 1 slot for refit and retrain; every task runs the project CLI in its own process&lt;br&gt;• branch tasks read decision.json, so a step that was not decided shows as skipped&lt;br&gt;• environments: dev · airflow-dev · sim-never · sim-fixed13 · sim-drift · sim-drift-backstop · sim-final · live" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=13;strokeWidth=1;" vertex="1" parent="z_af">
+          <mxGeometry x="20" y="40" width="960" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="z_out" value="STATE AND OUTPUT" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fffaea;strokeColor=#d6b656;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="340" width="540" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="o_led" value="&lt;b&gt;Ledgers&lt;/b&gt; (ops/&amp;lt;env&amp;gt;/cycles/&amp;lt;D&amp;gt;/)&lt;br&gt;state_live · state_previous · state_anchor&lt;br&gt;costs_* · forecasts_* · signals.json · decision.json&lt;br&gt;every folder is also logged to its MLflow cycle run" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_out">
+          <mxGeometry x="20" y="40" width="500" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="o_ord" value="&lt;b&gt;Orders for next week&lt;/b&gt;&lt;br&gt;orders.csv per cycle: order · anchor_order · adjustment · rl flag&lt;br&gt;→ the VN2 order round (6 scored rounds in the live run)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_out">
+          <mxGeometry x="20" y="170" width="500" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="z_brain" value="CT: CONTINUOUS TRAINING" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fff6ea;strokeColor=#d79b00;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="480" y="690" width="1000" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="&lt;b&gt;Monitors&lt;/b&gt; (every cycle, per demand class)&lt;br&gt;&lt;b&gt;Drift alert&lt;/b&gt; in every cycle, any strategy (drift_alarm tag and metric); only strategies drift, drift_backstop refit on it:&lt;br&gt;• bias: Trigg tracking signal of the forecast error, |T| &amp;gt; 0.74 for 2 weeks&lt;br&gt;&lt;b&gt;Always-on safety actions&lt;/b&gt;:&lt;br&gt;• probation: a new forecaster costing &amp;gt; 1% more than @previous → rollback&lt;br&gt;• RL fallback: RL costing &amp;gt; 0.5% more than the anchor shadow → fallback&lt;br&gt;• gate churn &amp;gt; 10% of SKUs → RL retrain&lt;br&gt;&lt;b&gt;Logged every week, never a trigger&lt;/b&gt;: q83 coverage · PSI · level vs last year · zero and out-of-stock share · class churn · MSTL level change" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_brain">
+          <mxGeometry x="20" y="40" width="490" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="&lt;b&gt;Decision engine&lt;/b&gt; (pure functions, unit-tested)&lt;br&gt;&lt;b&gt;Refit strategy&lt;/b&gt; (configs/ops.yaml): never · &lt;b&gt;fixed&lt;/b&gt; · drift · drift_backstop&lt;br&gt;The frozen choice is &lt;b&gt;fixed&lt;/b&gt;: refit at age 13 weeks&lt;br&gt;&lt;b&gt;Forecaster&lt;/b&gt;: bootstrap · rollback · retune · refit · keep&lt;br&gt;&lt;b&gt;Policy&lt;/b&gt;: bootstrap · fallback · retrain · keep&lt;br&gt;Thresholds were calibrated on null paths (≤ 1 false refit per 26 weeks) and frozen as ops-rules-v1&lt;br&gt;Full decision flow: page 2" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_brain">
+          <mxGeometry x="550" y="40" width="430" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="z_mod" value="MODELS AND SERVING" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#f3f9f2;strokeColor=#82b366;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1520" y="690" width="540" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="mo1" value="&lt;b&gt;Forecaster&lt;/b&gt; (a recipe the loop refits, never changes)&lt;br&gt;CatBoost + LightGBM + XGBoost ensemble · 6 measures · 116 features&lt;br&gt;tuned at T0 2022-10-03 on data up to 2022-09-19&lt;br&gt;fit cut = as_of − 2 weeks · saved with zlib (28 MB)&lt;br&gt;served as an MLflow pyfunc, no torch" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_mod">
+          <mxGeometry x="20" y="40" width="500" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="mo2" value="&lt;b&gt;Ordering policy&lt;/b&gt;&lt;br&gt;v1 = the lost-sales anchor, always the fallback&lt;br&gt;PPO challenger trained on the forecast ledger (own process, torch)&lt;br&gt;promoted only if: gate not empty · −0.5 pt vs anchor · units ±2% · ≥ 2/3 seeds&lt;br&gt;served as a numpy actor; the anchor runs as an exact shadow" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_mod">
+          <mxGeometry x="20" y="185" width="500" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="z_res" value="RESEARCH (the earlier thesis part)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fbfbfb;strokeColor=#666666;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="690" width="400" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="r1" value="&lt;b&gt;Forecasting pipeline&lt;/b&gt;&lt;br&gt;experiment vn2-demand-forecasting (22 runs)&lt;br&gt;run 74602b75: the recipe structure the ops loop uses" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_res">
+          <mxGeometry x="20" y="40" width="360" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="r2" value="&lt;b&gt;RL leaderboard and locked test&lt;/b&gt;&lt;br&gt;experiment vn2-inventory-rl (84 runs)&lt;br&gt;test run b9950526: RL −0.98% vs the anchor on the official weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_res">
+          <mxGeometry x="20" y="185" width="360" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="z_ml" value="MLFLOW: the system of record (server http://127.0.0.1:5050). Every step logs runs, metrics and tags here and registers or resolves models   ·   CD of models = moving an alias" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#f7f2f9;strokeColor=#9673a6;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1060" width="2020" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="ml1" value="&lt;b&gt;Tracking&lt;/b&gt;&lt;br&gt;experiments vn2-ops-&amp;lt;env&amp;gt;: timeline run → cycle runs → refit, rl-train, policy runs&lt;br&gt;metrics by week · tags: decision, versions, rules_version, git_sha&lt;br&gt;weekly drops as datasets · cycle files as artifacts&lt;br&gt;store: SQLite in WAL mode, backed up with make backup" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ml">
+          <mxGeometry x="20" y="50" width="640" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ml2" value="&lt;b&gt;Model Registry&lt;/b&gt;&lt;br&gt;&amp;lt;env&amp;gt;-vn2-forecaster · &amp;lt;env&amp;gt;-vn2-policy&lt;br&gt;aliases: champion (serves) · challenger · previous (rollback target)&lt;br&gt;&lt;b&gt;Promote = move the alias; rollback = move it back&lt;/b&gt;&lt;br&gt;version tags are the audit trail: trigger, as_of, recipe_key, data_digest, validation_status" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;strokeWidth=3;" vertex="1" parent="z_ml">
+          <mxGeometry x="680" y="50" width="660" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ml3" value="&lt;b&gt;Artifacts and provenance&lt;/b&gt;&lt;br&gt;mlartifacts/ (proxied) · artifacts/cache (download copy of models)&lt;br&gt;every run: git sha, dirty flag, effective config, diff of a dirty tree&lt;br&gt;models: LoggedModels with pinned requirements (uv.lock inside)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ml">
+          <mxGeometry x="1360" y="50" width="640" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="z_op" value="OPERATOR TOOLS   (manual commands: python -m src.ops.cli …)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fbfbfb;strokeColor=#666666;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1360" width="1300" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="t_tune" value="&lt;b&gt;tune&lt;/b&gt;&lt;br&gt;Optuna on the data known at a week → model_params of a recipe" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="20" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t_challenge" value="&lt;b&gt;challenge&lt;/b&gt;&lt;br&gt;a new recipe vs the champion on an 8-week holdout; a win becomes a request the next cycle acts on (retune)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="234" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t_calibrate" value="&lt;b&gt;calibrate&lt;/b&gt;&lt;br&gt;false-alarm rates of the drift thresholds on null paths" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="448" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t_compare" value="&lt;b&gt;compare&lt;/b&gt;&lt;br&gt;refit strategies side by side: paired € with a block-bootstrap CI" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="662" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t_carry" value="&lt;b&gt;carry-over&lt;/b&gt;&lt;br&gt;start live from sim-final's champions, anchor first" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="876" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="t_score" value="&lt;b&gt;score&lt;/b&gt;&lt;br&gt;the official VN2 window, once, live vs the anchor shadow (locked)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;dashed=1;" vertex="1" parent="z_op">
+          <mxGeometry x="1090" y="50" width="190" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="z_ui" value="WHERE TO LOOK" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fbfbfb;strokeColor=#666666;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1380" y="1360" width="680" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="&lt;b&gt;MLflow&lt;/b&gt; http://127.0.0.1:5050: experiments and models; the ops test is run 19e79a67 in vn2-ops-live&lt;br&gt;&lt;b&gt;Airflow&lt;/b&gt; http://127.0.0.1:8080: the Grid view of vn2_live and vn2_sim-final&lt;br&gt;&lt;b&gt;Streamlit app&lt;/b&gt; http://localhost:8501: the research pages&lt;br&gt;start and stop: make mlflow-server · make airflow · make app" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_ui">
+          <mxGeometry x="20" y="50" width="640" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ci1_ci2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci1" target="ci2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ci2_ci3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci2" target="ci3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ci3_ci4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci3" target="ci4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ci4_ci5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci4" target="ci5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ci5_ci6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci5" target="ci6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_d1_d2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d6b656;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="d1" target="d2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_d2_hub" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d6b656;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7917;entryDx=0;entryDy=0;" edge="1" parent="1" source="d2" target="hub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_guard_hub" value="enforced on env live" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5208;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ci6" target="hub">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1850" y="320" /><mxPoint x="1000" y="320" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_hub_led" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;exitX=1;exitY=0.2292;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="o_led">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_hub_ord" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d6b656;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.7917;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="o_ord">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_m1_m2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="m1" target="m2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_hub_m1" value="signals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;exitX=0.2552;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="m1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_hub_m2" value="decision.json" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;exitX=0.776;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="m2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_hub_mod" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.9333;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="mo1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1500" y="604" /><mxPoint x="1500" y="797" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_hub_ml" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#9673a6;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;exitX=0;exitY=0.9333;exitDx=0;exitDy=0;entryX=0.2079;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="hub" target="z_ml">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="460" y="604" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_mod_ml" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8663;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="z_mod" target="z_ml">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_res_ml" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.099;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="z_res" target="z_ml">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_op_ml" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.3218;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="z_op" target="z_ml">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2" name="2 Weekly cycle and decisions">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1560" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;font style=&quot;font-size:20px&quot;&gt;&lt;b&gt;The weekly cycle and how it decides&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Rules are checked in order and the first match wins. Diamonds are questions, boxes are actions. Thresholds are the frozen ones (ops-rules-v1)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1500" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Colors&lt;/b&gt;: &lt;font color=&quot;#6c8ebf&quot;&gt;■&lt;/font&gt; code, CI/CD · &lt;font color=&quot;#d6b656&quot;&gt;■&lt;/font&gt; data, output · &lt;font color=&quot;#0e8088&quot;&gt;■&lt;/font&gt; orchestration · &lt;font color=&quot;#d79b00&quot;&gt;■&lt;/font&gt; monitoring, decisions (CT) · &lt;font color=&quot;#9673a6&quot;&gt;■&lt;/font&gt; MLflow · &lt;font color=&quot;#82b366&quot;&gt;■&lt;/font&gt; models · &lt;font color=&quot;#b85450&quot;&gt;■&lt;/font&gt; guards · &lt;font color=&quot;#666666&quot;&gt;■&lt;/font&gt; state, tools&lt;br&gt;&lt;b&gt;Lines&lt;/b&gt;: solid = automatic · dashed = manual or feedback" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;strokeColor=#666666;fillColor=#ffffff;rounded=1;spacingLeft=8;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="1560" y="14" width="800" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="z_cycle" value="ONE CYCLE (as of week D = the last week in the drop). Airflow adds route_forecaster before refit and route_policy before retrain: a step that was not decided is skipped." style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#eef9fa;strokeColor=#0e8088;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="2320" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="s_drop" value="&lt;b&gt;drop&lt;/b&gt; (sim) · &lt;b&gt;wait_for_drop&lt;/b&gt; (live)&lt;br&gt;sim: cut the week from Week0&lt;br&gt;live: a sensor waits for the released file" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="20" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ing" value="&lt;b&gt;ingest&lt;/b&gt;&lt;br&gt;data contract: same SKU set, append-only history, non-negative integers&lt;br&gt;a failed contract stops the line&lt;br&gt;opens the cycle run" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="248" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_score" value="&lt;b&gt;score&lt;/b&gt;&lt;br&gt;realises week D on every trajectory with last week's orders (lost sales, lead time 2)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="476" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_mon" value="&lt;b&gt;monitor&lt;/b&gt;&lt;br&gt;signals per demand class → signals.json (page 4)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="704" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_dec" value="&lt;b&gt;decide&lt;/b&gt;&lt;br&gt;two rule tables → decision.json: a forecaster action and a policy action, plus the drift alert" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="932" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_refit" value="&lt;b&gt;refit&lt;/b&gt; (only when decided; heavy pool)&lt;br&gt;bootstrap · refit · retune · rollback&lt;br&gt;log model → register → sanity check → promote" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;dashed=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="1160" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_fc" value="&lt;b&gt;forecast&lt;/b&gt;&lt;br&gt;decision week D+1 from @champion, and from @previous while it is on probation" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="1388" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_re" value="&lt;b&gt;retrain&lt;/b&gt; (only when decided; own process, heavy pool)&lt;br&gt;anchor v1 · fallback · PPO challenger on the forecast ledger" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;dashed=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="1616" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ord" value="&lt;b&gt;order&lt;/b&gt;&lt;br&gt;policy @champion → orders.csv (order, anchor_order, adjustment, rl)&lt;br&gt;the anchor shadow orders too" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="1844" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rep" value="&lt;b&gt;report&lt;/b&gt;&lt;br&gt;metrics, tags and the cycle files → the MLflow cycle run and the timeline run" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#b0e3e6;strokeColor=#0e8088;fontSize=12;strokeWidth=1;" vertex="1" parent="z_cycle">
+          <mxGeometry x="2072" y="50" width="200" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="z_fd" value="FORECASTER DECISION   (decide → refit)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fff6ea;strokeColor=#d79b00;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="1500" height="860" as="geometry" />
+        </mxCell>
+        <mxCell id="q1" value="No champion yet?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="40" y="60" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="&lt;b&gt;bootstrap&lt;/b&gt;: fit the recipe on all data up to the cut (first week)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="420" y="70" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="q2" value="On probation and clearly worse than @previous?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="40" y="190" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="&lt;b&gt;rollback&lt;/b&gt;: champion ← previous; the bad version is tagged rejected; the shadow stops&lt;br&gt;(&amp;gt; 1% more €, CI above 0, ≥ 2 evidence weeks)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="420" y="200" width="330" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="q3" value="Operator challenge won?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="40" y="330" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="&lt;b&gt;retune&lt;/b&gt;: fit the new recipe from pending_recipe.json (8-week holdout won)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="420" y="340" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="q4" value="Refit due for the chosen strategy?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="40" y="460" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="a4" value="&lt;b&gt;refit&lt;/b&gt;: same recipe, fit on all data up to the cut (as_of − 2 weeks)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="420" y="470" width="330" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="k1" value="&lt;b&gt;keep&lt;/b&gt; the champion" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="40" y="620" width="300" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="n_strat" value="&lt;b&gt;What 'due' means, by strategy&lt;/b&gt; (configs/ops.yaml)&lt;br&gt;never: not due&lt;br&gt;&lt;b&gt;fixed (the frozen choice)&lt;/b&gt;: age ≥ 13 weeks&lt;br&gt;drift: bias alarm, |Trigg| &amp;gt; 0.74 for 2 weeks in a class with ≥ 15% of the cost; 4-week cooldown after a refit (|T| &amp;gt; 0.9 skips it)&lt;br&gt;drift_backstop: an alarm, or age ≥ 13 weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;dashed=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="420" y="590" width="600" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="&lt;b&gt;sanity check&lt;/b&gt; of the new version&lt;br&gt;no missing or negative forecasts · q50 ≤ q83 · decision-week total within ±30% of the champion" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="860" y="305" width="300" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="&lt;b&gt;pass&lt;/b&gt;: register, promote to @champion; the old champion becomes @previous and runs in shadow (probation)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="1220" y="230" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="&lt;b&gt;fail&lt;/b&gt;: version rejected; the champion stays" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;strokeWidth=1;" vertex="1" parent="z_fd">
+          <mxGeometry x="1220" y="430" width="240" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="z_pd" value="POLICY DECISION   (decide → retrain)" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fff6ea;strokeColor=#d79b00;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1580" y="390" width="780" height="860" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="No policy yet?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="30" y="60" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" value="&lt;b&gt;bootstrap&lt;/b&gt;: register the anchor as policy v1 (first week)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="70" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="RL serving and worse than its anchor shadow?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="30" y="190" width="260" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" value="&lt;b&gt;fallback&lt;/b&gt;: champion ← anchor v1; the RL version is tagged rejected&lt;br&gt;(&amp;gt; 0.5% more €, CI above 0, ≥ 2 evidence weeks)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="200" width="400" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="RL off, or ledger too short?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="30" y="340" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="k2" value="&lt;b&gt;keep&lt;/b&gt; the champion&lt;br&gt;(the ledger must cover 4 burn-in + 26 training + 8 validation weeks)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="355" width="400" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p4" value="Retrain due?" style="rhombus;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="30" y="470" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" value="&lt;b&gt;retrain&lt;/b&gt; when none yet, the last one was 13 weeks ago, or &amp;gt; 10% of SKUs crossed the gate: 3 PPO seeds on the forecast ledger, 26 weeks to train, the last 8 to validate" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="480" width="400" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="k3" value="&lt;b&gt;keep&lt;/b&gt; the champion" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="30" y="640" width="260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="v" value="&lt;b&gt;promotion check&lt;/b&gt; on the validation weeks:&lt;br&gt;gate not empty · cost ≥ 0.5 pt below the anchor · units within ±2% in every seed · ≥ 2 of 3 seeds beat the anchor" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="610" width="400" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b4" value="&lt;b&gt;pass&lt;/b&gt;: register, promote; the anchor shadow restarts from live" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="340" y="740" width="190" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="b5" value="&lt;b&gt;fail&lt;/b&gt;: rejected; the anchor keeps serving" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;strokeWidth=1;" vertex="1" parent="z_pd">
+          <mxGeometry x="550" y="740" width="190" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="z_tr" value="TRAJECTORIES: every policy is simulated exactly on the same weekly demand (unmet demand is lost), so both checks are paired comparisons" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;arcSize=2;fillColor=#fbfbfb;strokeColor=#666666;dashed=1;dashPattern=6 4;verticalAlign=top;align=left;spacingLeft=10;spacingTop=2;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1290" width="2320" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="t_prev" value="&lt;b&gt;previous&lt;/b&gt; (only during a forecaster's probation)&lt;br&gt;the old forecaster with the same policy, started from the state at promotion&lt;br&gt;files: state_previous, costs_previous" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="z_tr">
+          <mxGeometry x="20" y="50" width="440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c_prob" value="&lt;b&gt;Probation check&lt;/b&gt;&lt;br&gt;live vs previous: paired € per SKU from week P+3, bootstrap CI&lt;br&gt;worse by &amp;gt; 1% with the CI above 0 → rollback" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_tr">
+          <mxGeometry x="520" y="50" width="360" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="t_live" value="&lt;b&gt;live&lt;/b&gt;&lt;br&gt;champion forecaster + champion policy: what actually places the orders&lt;br&gt;files: state_live, costs_live" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="z_tr">
+          <mxGeometry x="940" y="50" width="440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="c_fall" value="&lt;b&gt;RL fallback check&lt;/b&gt;&lt;br&gt;live vs anchor: the same method over the latest 4 weeks&lt;br&gt;worse by &amp;gt; 0.5% with the CI above 0 → fallback" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_tr">
+          <mxGeometry x="1440" y="50" width="360" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="t_anch" value="&lt;b&gt;anchor&lt;/b&gt; (only while RL serves)&lt;br&gt;champion forecaster + the anchor policy, started from the state at the policy's promotion&lt;br&gt;files: state_anchor, costs_anchor" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;strokeWidth=1;" vertex="1" parent="z_tr">
+          <mxGeometry x="1860" y="50" width="440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_drop_s_ing" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_drop" target="s_ing">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_ing_s_score" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_ing" target="s_score">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_score_s_mon" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_score" target="s_mon">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_mon_s_dec" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_mon" target="s_dec">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_dec_s_refit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_dec" target="s_refit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_refit_s_fc" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_refit" target="s_fc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_fc_s_re" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_fc" target="s_re">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_re_s_ord" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_re" target="s_ord">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s_ord_s_rep" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#0e8088;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_ord" target="s_rep">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q1_q2" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="q1" target="q2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q2_q3" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="q2" target="q3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q3_q4" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="q3" target="q4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q4_k1" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="q4" target="k1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q1_a1" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="q1" target="a1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q2_a2" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="q2" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q3_a3" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="q3" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_q4_a4" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="q4" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_n_a4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0.275;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" parent="1" source="n_strat" target="a4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_a1_s1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a1" target="s1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="840" y="500.0" /><mxPoint x="840" y="770" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_a3_s1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a3" target="s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_a4_s1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="a4" target="s1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="840" y="905.0" /><mxPoint x="840" y="770" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_s1_s2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s1_s3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s1" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s2_q2" value="probation: paired € vs @previous, from week P+3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2" target="q2">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1380.0" y="430" /><mxPoint x="56" y="430" /><mxPoint x="56" y="635.0" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_p1_p2" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p2_p3" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_p4" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3" target="p4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_k3" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4" target="k3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p1_b1" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1" target="b1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p2_b2" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2" target="b2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p3_k2" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3" target="k2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_p4_b3" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4" target="b3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_b3_v" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="b3" target="v">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v_b4" value="pass" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v" target="b4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_v_b5" value="fail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="v" target="b5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_b4_p2" value="weekly: RL vs anchor shadow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="b4" target="p2">
+          <mxGeometry x="-0.7" relative="1" as="geometry"><Array as="points"><mxPoint x="1594" y="1180.0" /><mxPoint x="1594" y="640.0" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_dec_fd" value="forecaster rules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.688;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_dec" target="z_fd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dec_pd" value="policy rules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s_dec" target="z_pd">
+          <mxGeometry x="0.3" relative="1" as="geometry"><Array as="points"><mxPoint x="1072.0" y="378" /><mxPoint x="1970" y="378" /></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e_prev_cp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_prev" target="c_prob">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_live_cp" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_live" target="c_prob">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_live_cf" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_live" target="c_fall">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_anch_cf" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_anch" target="c_fall">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3" name="3 Experiments, DAGs and models">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="1010" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;font style=&quot;font-size:20px&quot;&gt;&lt;b&gt;Which experiment, DAG and model is which&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Stages run left to right in time. Start with the green columns; blue is supporting evidence; grey is background." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="14" width="1500" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Reading it&lt;/b&gt;: thick green border = start here · blue = supporting evidence · grey = background or tests&lt;br&gt;All names are as they appear in MLflow and Airflow" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;strokeColor=#666666;fillColor=#ffffff;rounded=1;spacingLeft=8;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="1560" y="14" width="700" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="rl_STAG" value="&lt;b&gt;STAGE&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="100" width="125" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="rl_MLFL" value="&lt;b&gt;MLFLOW EXPERIMENT&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="225" width="125" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="rl_AIRF" value="&lt;b&gt;AIRFLOW DAG or CLI&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="400" width="125" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="rl_REGI" value="&lt;b&gt;REGISTERED MODELS&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="545" width="125" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="rl_WHAT" value="&lt;b&gt;WHAT TO LOOK AT&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=11;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="690" width="125" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s0_h" value="&lt;b&gt;Research&lt;/b&gt;&lt;br&gt;the earlier thesis part: forecasting and RL experiments, and the locked test" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="170" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s0_e" value="&lt;b&gt;vn2-demand-forecasting&lt;/b&gt; (id 1, 22 runs)&lt;br&gt;&lt;b&gt;vn2-inventory-rl&lt;/b&gt; (id 2, 84 runs: 83 training, 1 locked test)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="170" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s0_d" value="No DAG: run from the Streamlit app or the CLI" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="170" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s0_m" value="None registered (model files are run artifacts)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="170" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s0_l" value="Test run b9950526: RL −0.98% vs the anchor (3582.8 vs 3618.2 €). Context for the ops result" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="170" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_h" value="&lt;b&gt;Dev and smoke tests&lt;/b&gt;&lt;br&gt;cheap environments to test the plumbing" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="472" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e" value="&lt;b&gt;vn2-ops-dev&lt;/b&gt; (id 3): 11 weeks, cheap recipe&lt;br&gt;&lt;b&gt;vn2-ops-airflow-dev&lt;/b&gt; (id 4): 4 weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="472" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_d" value="&lt;b&gt;vn2_airflow-dev&lt;/b&gt;: 4 Airflow runs, the orchestration smoke test&lt;br&gt;&lt;b&gt;vn2_dev&lt;/b&gt;: never run in Airflow (CLI only)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="472" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_m" value="dev-vn2-forecaster, dev-vn2-policy&lt;br&gt;airflow-dev-vn2-forecaster, airflow-dev-vn2-policy" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="472" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_l" value="Nothing. Safe to ignore; they exist for tests and demos" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="472" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_h" value="&lt;b&gt;T0 tuning&lt;/b&gt;&lt;br&gt;one-time go-live tuning of the recipe, on data up to 2022-09-19 only" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="774" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e" value="&lt;b&gt;vn2-ops-recipes&lt;/b&gt; (id 5): 1 run, tune-champion-2022-10-03, 38.5 min" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="774" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_d" value="CLI: &lt;b&gt;cli tune&lt;/b&gt; (no DAG)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="774" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_m" value="None: it produces the model_params pasted into configs/ops.yaml" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="774" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_l" value="Tuned q83_h2 pinball per backend: CatBoost 0.675, XGBoost 0.687, LightGBM 0.690" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="774" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_h" value="&lt;b&gt;Backtests&lt;/b&gt;&lt;br&gt;four refit strategies replayed over 79 weeks (2022-10-03 → 2024-04-01), anchor as policy" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1076" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_e" value="&lt;b&gt;vn2-ops-sim-never&lt;/b&gt; (id 6)&lt;br&gt;&lt;b&gt;vn2-ops-sim-fixed13&lt;/b&gt; (id 7)&lt;br&gt;&lt;b&gt;vn2-ops-sim-drift&lt;/b&gt; (id 9)&lt;br&gt;&lt;b&gt;vn2-ops-sim-drift-backstop&lt;/b&gt; (id 10)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1076" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_d" value="CLI: &lt;b&gt;cli run&lt;/b&gt;. The vn2_sim-never, -fixed13, -drift and -drift-backstop DAGs exist but were never run" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1076" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_m" value="sim-fixed13-vn2-forecaster (7 versions), sim-fixed13-vn2-policy (anchor)&lt;br&gt;the other three strategies' models were deleted; their runs and ledgers remain" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1076" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s3_l" value="Each timeline run: bias_ts_&amp;lt;class&amp;gt; and cost metrics by week. Compare them in the next column" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1076" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_h" value="&lt;b&gt;START HERE&lt;/b&gt; · &lt;b&gt;Calibration and comparison&lt;/b&gt;&lt;br&gt;the thresholds and the strategy choice: the drift-monitoring evidence" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_e" value="&lt;b&gt;vn2-ops-calibration&lt;/b&gt; (id 8)&lt;br&gt;calibration-sim-never · strategies (2 runs: use the newer)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_d" value="CLI: &lt;b&gt;cli calibrate&lt;/b&gt;, &lt;b&gt;cli compare&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_m" value="None" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s4_l" value="&lt;b&gt;strategies&lt;/b&gt;: paired € per strategy with its CI&lt;br&gt;&lt;b&gt;calibration-sim-never&lt;/b&gt;: false-alarm grids for the thresholds" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1378" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_h" value="&lt;b&gt;START HERE&lt;/b&gt; · &lt;b&gt;Final replay&lt;/b&gt;&lt;br&gt;the chosen rules with RL on, run as a real Airflow DAG over 79 weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_e" value="&lt;b&gt;vn2-ops-sim-final&lt;/b&gt; (id 11, 104 runs)&lt;br&gt;timeline · 79 cycles · 6 refits · 4 policy runs · 12 rl-train runs" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_d" value="&lt;b&gt;vn2_sim-final&lt;/b&gt;: 79 Airflow runs, all successful" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_m" value="sim-final-vn2-forecaster v7 (champion)&lt;br&gt;sim-final-vn2-policy: v5 RL champion, v1 anchor, v2 – v4 rejected" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s5_l" value="The timeline run's charts; the four RL challengers' tags (gate, validation, rejected_reason)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_h" value="&lt;b&gt;START HERE&lt;/b&gt; · &lt;b&gt;Live ops test&lt;/b&gt;&lt;br&gt;the nine real VN2 weeks under the frozen rules (ops-rules-v1), run once" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1982" y="100" width="272" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_e" value="&lt;b&gt;vn2-ops-live&lt;/b&gt; (id 12, 12 runs)&lt;br&gt;ops-test · 9 cycles · 1 refit · timeline" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1982" y="225" width="272" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_d" value="&lt;b&gt;vn2_live&lt;/b&gt;: 9 Airflow runs, one per released file" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1982" y="400" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_m" value="live-vn2-forecaster v2 (champion), v1 previous&lt;br&gt;live-vn2-policy v2 (RL champion), v1 anchor" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1982" y="545" width="272" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="s6_l" value="&lt;b&gt;ops-test&lt;/b&gt; run 19e79a67: live 3654.2 € vs the anchor shadow 3698.0 € = −1.18%" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1982" y="690" width="272" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="foot" value="&lt;b&gt;Registered models&lt;/b&gt; are named &amp;lt;env&amp;gt;-vn2-forecaster and &amp;lt;env&amp;gt;-vn2-policy. The aliases are champion (serves), challenger and previous (the rollback target). In every policy model, version 1 is the anchor: the fallback is always one alias move away.&lt;br&gt;&lt;b&gt;Run types inside an ops experiment&lt;/b&gt;: timeline (one per environment, metrics indexed by week) · cycle-&amp;lt;date&amp;gt; (one per week, decisions as tags) · bootstrap / refit / retune · policy-bootstrap · rl-train (one per seed) · policy (the challenger's validation) · ops-test (live only).&lt;br&gt;&lt;b&gt;Airflow DAGs&lt;/b&gt; vn2_airflow-dev, vn2_sim-final and vn2_live are unpaused (finished, nothing more is scheduled); the rest are paused. &lt;b&gt;make airflow-stop&lt;/b&gt; frees about 1 GB of RAM when idle." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="830" width="2230" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s2_s3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s2_h" target="s3_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s3_s4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s3_h" target="s4_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s4_s5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s4_h" target="s5_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s5_s6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="s5_h" target="s6_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_s0_s2" value="recipe structure from run 74602b75" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;dashed=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="s0_h" target="s2_h">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="306" y="84" /><mxPoint x="910" y="84" /></Array></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p4" name="4 Drift monitoring">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2300" pageHeight="885" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;font style=&quot;font-size:20px&quot;&gt;&lt;b&gt;Drift monitoring: what is watched, what it does, what the replay showed&lt;/b&gt;&lt;/font&gt;&lt;br&gt;Each row is one signal, left to right: measurement, detector, what it does under the frozen rules, evidence from the 79-week shadow replay." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=12;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="30" y="14" width="1500" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;b&gt;Colors&lt;/b&gt;: &lt;font color=&quot;#6c8ebf&quot;&gt;■&lt;/font&gt; code, CI/CD · &lt;font color=&quot;#d6b656&quot;&gt;■&lt;/font&gt; data, output · &lt;font color=&quot;#0e8088&quot;&gt;■&lt;/font&gt; orchestration · &lt;font color=&quot;#d79b00&quot;&gt;■&lt;/font&gt; monitoring, decisions (CT) · &lt;font color=&quot;#9673a6&quot;&gt;■&lt;/font&gt; MLflow · &lt;font color=&quot;#82b366&quot;&gt;■&lt;/font&gt; models · &lt;font color=&quot;#b85450&quot;&gt;■&lt;/font&gt; guards · &lt;font color=&quot;#666666&quot;&gt;■&lt;/font&gt; state, tools&lt;br&gt;&lt;b&gt;Lines&lt;/b&gt;: solid = automatic · dashed = manual or feedback" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;strokeColor=#666666;fillColor=#ffffff;rounded=1;spacingLeft=8;spacingRight=6;" vertex="1" parent="1">
+          <mxGeometry x="1560" y="14" width="700" height="62" as="geometry" />
+        </mxCell>
+        <mxCell id="h_30" value="&lt;b&gt;MEASURED (every cycle)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="100" width="440" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="h_540" value="&lt;b&gt;DETECTOR&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="100" width="520" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="h_1090" value="&lt;b&gt;WHAT IT DOES TODAY (frozen ops-rules-v1)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="100" width="520" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="h_1650" value="&lt;b&gt;EVIDENCE (shadow replay)&lt;/b&gt;" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacingLeft=4;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="100" width="620" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="r1_m" value="&lt;b&gt;Forecast bias per demand class&lt;/b&gt;&lt;br&gt;weekly relative error of the mean forecast on in-stock SKU-weeks: Σ(sales − forecast) / Σ forecast" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="160" width="440" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="r1_d" value="&lt;b&gt;Trigg tracking signal&lt;/b&gt; (α 0.2), a value between −1 and +1&lt;br&gt;restarted at each new forecaster; counts after 4 weeks&lt;br&gt;alarm: |T| &amp;gt; 0.74 for 2 weeks in a class with ≥ 15% of the cost; severe above 0.9" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="160" width="520" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="r1_a" value="&lt;b&gt;Alert in every cycle&lt;/b&gt;, any strategy: the drift_alarm tag (with reasons) and metric, and bias_ts_&amp;lt;class&amp;gt;. Under the frozen strategy &lt;b&gt;fixed&lt;/b&gt; it never refits.&lt;br&gt;Strategies drift and drift_backstop turn the alarm into a refit (4-week cooldown; a severe alarm skips it)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#d79b00;fontSize=13;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="160" width="520" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="r1_e" value="False refits on bias-free null paths: &lt;b&gt;0.89 per 26 weeks&lt;/b&gt; at 0.74 / 2 (budget ≤ 1)&lt;br&gt;First alarm on the real series: 2022-11-07&lt;br&gt;Refit on alarms: +0.12% vs fixed (CI −0.40 … +0.61), 9 refits against 6&lt;br&gt;Alert replayed on sim-final: 24 weeks in 6 episodes; none in the live run, which was too short to alert (the signal needs 6 weeks after a promotion)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="160" width="620" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="r2_m" value="&lt;b&gt;Interval coverage&lt;/b&gt;&lt;br&gt;share of sales ≤ q83_h2 over a 4-week window, per class" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="330" width="440" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="r2_d" value="&lt;b&gt;Band check&lt;/b&gt; [0.79, 0.88], 2 weeks in a row" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="330" width="520" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="r2_a" value="&lt;b&gt;Diagnostic only&lt;/b&gt; (coverage.trigger: false)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="330" width="520" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="r2_e" value="No band met the budget: ±0.03 … ±0.08 gave 1.34 – 3.39 false refits per 26 weeks&lt;br&gt;Design effect 2.1 – 4.4 (shared weekly shocks); class levels differ, 0.78 – 0.84" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="330" width="620" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="r3_m" value="&lt;b&gt;Input data&lt;/b&gt;&lt;br&gt;PSI and level vs last year · zero share · out-of-stock share · class churn · MSTL seasonally adjusted level change" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="445" width="440" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r3_d" value="&lt;b&gt;Descriptive statistics&lt;/b&gt;, no threshold" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="445" width="520" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r3_a" value="&lt;b&gt;Logged every week&lt;/b&gt;; never a trigger" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="445" width="520" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r3_e" value="Pooled PSI week over week &amp;gt; 0.10 in 18% of weeks (seasonality); seasonally matched, at most 0.061 while the level fell 23.5%: PSI does not see a level shift&lt;br&gt;Part of that drop was Easter moving (9 April 2023, 31 March 2024)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="445" width="620" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r4_m" value="&lt;b&gt;Realised cost&lt;/b&gt; (€) of the live system against a shadow on the same SKU-weeks" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="570" width="440" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r4_d" value="&lt;b&gt;Paired bootstrap over SKUs&lt;/b&gt;: the 95% CI of the € difference" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="540" y="570" width="520" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r4_a" value="&lt;b&gt;Always on&lt;/b&gt;: roll back a new forecaster that is &amp;gt; 1% worse (probation); fall back from RL to the anchor if &amp;gt; 0.5% worse" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#ffffff;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="570" width="520" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="r4_e" value="fixed13 rolled one refit back (2023-05-01: +3.0%, CI +0.01 … +5.85)&lt;br&gt;Live run: the refit was kept (−0.43% vs @previous), RL was kept (−1.28% vs the anchor shadow)" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="570" width="620" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="banner" value="&lt;b&gt;The frozen choice (ops-rules-v1): refit every 13 weeks. Drift monitoring stays on in every cycle.&lt;/b&gt;&lt;br&gt;• The strategy switch in configs/ops.yaml turns bias alarms into refits (drift, drift_backstop); the safety actions (rollback, RL fallback) are always active.&lt;br&gt;• Strategy comparison, paired € per SKU-week against fixed13 (1.2780): never refit +1.54% (CI +0.41 … +2.95) · drift +0.12% (−0.40 … +0.61) · drift_backstop +0.03% (−0.45 … +0.48).&lt;br&gt;• The drift strategies are tied with the schedule within the noise, at 9 refits against 6. A tie in € is not a loss; the evidence cannot separate ±0.5%, and it comes from one 79-week replay with a single regime change.&lt;br&gt;• By quarter the drift strategies are cheaper than fixed13 in 2023Q1, 2023Q3 and the single last week (2024Q2, −2.5%), and dearer in 2022Q4, 2023Q2, 2023Q4 and 2024Q1 (+0.2 … +0.8%): no consistent pattern, and the 2023Q4 decline quarter was not won by earlier alarms." style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=6;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="30" y="705" width="2240" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r1_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r1_m" target="r1_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r1_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r1_d" target="r1_a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r1_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r1_a" target="r1_e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r2_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r2_m" target="r2_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r2_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r2_d" target="r2_a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r2_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r2_a" target="r2_e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r3_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r3_m" target="r3_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r3_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r3_d" target="r3_a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r3_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r3_a" target="r3_e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r4_1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r4_m" target="r4_d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r4_2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r4_d" target="r4_a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_r4_3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="r4_a" target="r4_e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

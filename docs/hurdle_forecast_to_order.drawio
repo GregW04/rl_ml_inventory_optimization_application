@@ -1,0 +1,131 @@
+<mxfile host="app.diagrams.net" agent="Cursor" version="22.1.0">
+  <diagram id="hurdle-to-order" name="Hurdle forecast to order">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2400" pageHeight="1500" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="From weekly sales to a recommended order&#10;Same features feed every model. The classifier does not filter features. It chooses which conditional quantile becomes the weekly forecast." style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;fontColor=#1a1a1a;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="1100" height="50" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="in" value="&lt;b&gt;INPUT&lt;/b&gt;&lt;br&gt;&lt;br&gt;Weekly sales panel&lt;br&gt;store, product, date, sales&lt;br&gt;&lt;br&gt;Product master&lt;br&gt;product group, division,&lt;br&gt;department, format&lt;br&gt;&lt;br&gt;Targets, built per row&lt;br&gt;h0, h1, h2 sales&lt;br&gt;S = sales over h0+h1+h2" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="250" height="250" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="feat" value="&lt;b&gt;ONE FEATURE MATRIX  X&lt;/b&gt;&lt;br&gt;shared by the classifier,&lt;br&gt;the weekly quantile models,&lt;br&gt;and the lead-time models&lt;br&gt;&lt;br&gt;&lt;b&gt;Identity&lt;/b&gt;&lt;br&gt;store, product, group, division,&lt;br&gt;department, format&lt;br&gt;&lt;br&gt;&lt;b&gt;Calendar&lt;/b&gt;&lt;br&gt;week, month, quarter&lt;br&gt;Fourier sin/cos, 3 harmonics&lt;br&gt;&lt;br&gt;&lt;b&gt;Holidays&lt;/b&gt; (6 events)&lt;br&gt;is-holiday, weeks until, weeks since&lt;br&gt;&lt;br&gt;&lt;b&gt;Own history&lt;/b&gt; (through last week)&lt;br&gt;lags 1, 2, 4, 8, 13, 51–53&lt;br&gt;rolling 4 / 8 / 13&lt;br&gt;expanding mean, std, min, max&lt;br&gt;momentum, spike, 4-week CV&lt;br&gt;&lt;br&gt;&lt;b&gt;Hierarchy&lt;/b&gt;&lt;br&gt;group lags and rolling means&lt;br&gt;this SKU's share of its group" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="380" y="110" width="300" height="460" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_in_feat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#6c8ebf;endArrow=block;endFill=1;" edge="1" parent="1" source="in" target="feat">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="clf" value="&lt;b&gt;OCCURRENCE CLASSIFIER&lt;/b&gt;&lt;br&gt;one model per horizon h0, h1, h2&lt;br&gt;CatBoost, log loss&lt;br&gt;&lt;br&gt;&lt;b&gt;Rows:&lt;/b&gt; every week&lt;br&gt;&lt;b&gt;Features:&lt;/b&gt; all of X&lt;br&gt;&lt;b&gt;Label:&lt;/b&gt; 1 if that horizon's sales &amp;gt; 0&lt;br&gt;&lt;br&gt;&lt;b&gt;Output:&lt;/b&gt; p = P(sales &amp;gt; 0)" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="780" y="90" width="300" height="200" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="qr" value="&lt;b&gt;QUANTILE REGRESSORS&lt;/b&gt;&lt;br&gt;q10+, q50+, q90+ for h0, h1, h2&lt;br&gt;CatBoost quantile loss, fit in log1p&lt;br&gt;&lt;br&gt;&lt;b&gt;Rows:&lt;/b&gt; only weeks with sales &amp;gt; 0&lt;br&gt;&lt;b&gt;Features:&lt;/b&gt; the same X&lt;br&gt;&lt;b&gt;Target:&lt;/b&gt; how large the sale is,&lt;br&gt;given that there is one&lt;br&gt;&lt;br&gt;&lt;b&gt;Output:&lt;/b&gt; conditional quantiles&lt;br&gt;These are not the forecasts yet." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="780" y="330" width="300" height="230" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ltd" value="&lt;b&gt;LEAD-TIME MODELS&lt;/b&gt;  (unchanged)&lt;br&gt;q50, q83, q90, q95 of S&lt;br&gt;&lt;br&gt;&lt;b&gt;Rows:&lt;/b&gt; every week&lt;br&gt;&lt;b&gt;Features:&lt;/b&gt; the same X&lt;br&gt;&lt;b&gt;Target:&lt;/b&gt; sum of the next 3 weeks&lt;br&gt;&lt;br&gt;The classifier does not touch these." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="780" y="600" width="300" height="170" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_feat_clf" value="all rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="feat" target="clf">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat_qr" value="positive weeks only" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#9673a6;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="feat" target="qr">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat_ltd" value="all rows" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="feat" target="ltd">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="mix" value="&lt;b&gt;MIXTURE&lt;/b&gt;  — where p changes the forecast&lt;br&gt;&lt;br&gt;For a weekly level τ (0.10, 0.50, 0.90):&lt;br&gt;&lt;br&gt;if τ ≤ 1 − p&lt;br&gt;&amp;nbsp;&amp;nbsp;the forecast quantile is &lt;b&gt;0&lt;/b&gt;&lt;br&gt;else&lt;br&gt;&amp;nbsp;&amp;nbsp;read the positive-demand quantile&lt;br&gt;&amp;nbsp;&amp;nbsp;at level (τ − (1 − p)) / p&lt;br&gt;&amp;nbsp;&amp;nbsp;by interpolating q10+, q50+, q90+&lt;br&gt;&lt;br&gt;A rare SKU (small p) gets q50 = 0.&lt;br&gt;A SKU that usually sells (large p)&lt;br&gt;keeps a quantile close to q50+ / q90+.&lt;br&gt;&lt;br&gt;p is not multiplied by the quantile." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="160" width="340" height="310" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_clf_mix" value="p" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=13;fontStyle=1;" edge="1" parent="1" source="clf" target="mix">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_qr_mix" value="q10+ q50+ q90+" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#9673a6;endArrow=block;endFill=1;fontSize=13;fontStyle=1;" edge="1" parent="1" source="qr" target="mix">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="weekly" value="&lt;b&gt;WEEKLY FORECAST&lt;/b&gt;&lt;br&gt;unconditional q10, q50, q90&lt;br&gt;for h0, h1, h2&lt;br&gt;&lt;br&gt;mu = q50&lt;br&gt;sigma = (q90 − q10) / 2.56&lt;br&gt;&lt;br&gt;These nine numbers are what&lt;br&gt;base-stock and the RL agent see." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="170" width="280" height="200" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ltd_out" value="&lt;b&gt;LEAD-TIME FORECAST&lt;/b&gt;&lt;br&gt;q50, q83, q90, q95 of S&lt;br&gt;&lt;br&gt;Side path. Logged on env info.&lt;br&gt;Not in the 15-number RL state.&lt;br&gt;Not used by the base-stock&lt;br&gt;rule the DQN corrects." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="600" width="280" height="160" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_mix_w" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#d79b00;endArrow=block;endFill=1;" edge="1" parent="1" source="mix" target="weekly">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_ltd_out" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#666666;endArrow=block;endFill=1;" edge="1" parent="1" source="ltd" target="ltd_out">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="bs" value="&lt;b&gt;BASE-STOCK ORDER&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cover h0, h1, h2:&lt;br&gt;target = sum of q50&lt;br&gt;+ safety from (q90 − q50)&lt;br&gt;&lt;br&gt;order = target − on hand − pipeline&lt;br&gt;clipped to the SKU cap&lt;br&gt;&lt;br&gt;Uses weekly q50 and q90 only.&lt;br&gt;A zero action later copies this order." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="90" width="300" height="230" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="state" value="&lt;b&gt;RL STATE  (15 numbers)&lt;/b&gt;&lt;br&gt;&lt;br&gt;On hand, two pipeline slots&lt;br&gt;q10 / q50 / q90 × h0, h1, h2&lt;br&gt;&amp;nbsp;&amp;nbsp;divided by the SKU cap&lt;br&gt;base-stock order / cap&lt;br&gt;share of past zero weeks&lt;br&gt;CV of past positive weeks&lt;br&gt;&lt;br&gt;No store id. No product id.&lt;br&gt;No raw holiday flags.&lt;br&gt;No p. Holidays are already&lt;br&gt;inside the nine quantiles." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="360" width="300" height="270" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e_w_bs" value="q50, q90" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="weekly" target="bs">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_w_state" value="nine quantiles" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="weekly" target="state">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_bs_state" value="order / cap" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="bs" target="state">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="inv" value="&lt;b&gt;LIVE INVENTORY&lt;/b&gt;&lt;br&gt;on hand&lt;br&gt;in transit, 1 week&lt;br&gt;in transit, 2 weeks" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="420" width="200" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="shape" value="&lt;b&gt;PAST DEMAND SHAPE&lt;/b&gt;&lt;br&gt;zero-week share&lt;br&gt;CV of positive weeks&lt;br&gt;strictly before this week" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1600" y="550" width="200" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_inv" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#d6b656;endArrow=block;endFill=1;" edge="1" parent="1" source="inv" target="state">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_shape" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#d6b656;endArrow=block;endFill=1;" edge="1" parent="1" source="shape" target="state">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="dqn" value="&lt;b&gt;DQN&lt;/b&gt;&lt;br&gt;&lt;br&gt;Reads the 15-number state.&lt;br&gt;Picks one residual bucket:&lt;br&gt;−1, −0.5, −0.25, −0.1, −0.05,&lt;br&gt;0, +0.05, +0.1, +0.25, +0.5, +1&lt;br&gt;&lt;br&gt;0 means: place the base-stock order." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="680" width="300" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_state_dqn" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;" edge="1" parent="1" source="state" target="dqn">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="order" value="&lt;b&gt;RECOMMENDED ORDER&lt;/b&gt;&lt;br&gt;&lt;br&gt;order = base-stock&lt;br&gt;&amp;nbsp;&amp;nbsp;+ bucket × scale&lt;br&gt;&lt;br&gt;scale = max(base-stock,&lt;br&gt;&amp;nbsp;&amp;nbsp;0.25 × SKU cap)&lt;br&gt;&lt;br&gt;Clipped to [0, cap].&lt;br&gt;Arrives in full two weeks later." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="890" width="300" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_dqn_order" value="bucket" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#82b366;endArrow=block;endFill=1;fontSize=12;" edge="1" parent="1" source="dqn" target="order">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_bs_order" value="base-stock" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeWidth=2;strokeColor=#b85450;endArrow=block;endFill=1;fontSize=12;dashed=1;" edge="1" parent="1" source="bs" target="order">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2360" y="200"/>
+              <mxPoint x="2360" y="980"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="note" value="&lt;b&gt;What the classifier changes, and what it does not&lt;/b&gt;&lt;br&gt;It does not drop features and it does not see a different X than the quantile models.&lt;br&gt;It changes the weekly q10 / q50 / q90. Those flow into base-stock and into 9 of the 15 RL inputs.&lt;br&gt;Lead-time quantiles, on-hand stock, the pipeline, and the demand-shape numbers are independent of p." style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=12;fillColor=#ffffff;strokeColor=#d79b00;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="820" width="720" height="90" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

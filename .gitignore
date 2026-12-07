@@ -41,3 +41,11 @@ catboost_info/
 
 # Jupyter
 *.ipynb_checkpoints/
+
+# Thesis drafts, decks and old course reports (local only; never published with the code)
+/Claude outputs/
+/pptx_work/
+docs/*.pdf
+docs/*.tex
+docs/*.zip
+docs/figures/
