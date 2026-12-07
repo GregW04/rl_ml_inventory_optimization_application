@@ -162,3 +162,14 @@ def test_spec_checks_and_budget():
     assert any("group" in e for e in validate_spec(bad, MEASURES))
     bad = replace(_spec("ppo"), agent_params={**SMALL, "iterations": 0})
     assert any("iterations" in e for e in validate_spec(bad, MEASURES))
+
+
+def test_build_spec_start_noise_override_and_validation():
+    config, state = load_config(), default_state("residual", MEASURES)
+    kept = build_spec(config, "run", "residual", "ppo", state, ANCHOR)
+    assert kept.agent_params["init_log_std"] == config["rl"]["agents"]["ppo"]["init_log_std"]
+    wide = build_spec(config, "run", "residual", "ppo", state, ANCHOR, init_log_std=-1.204)
+    assert wide.agent_params["init_log_std"] == -1.204 and wide.config_key() != kept.config_key()
+    assert validate_spec(wide, MEASURES) == []
+    huge = replace(wide, agent_params={**wide.agent_params, "init_log_std": 3.0})
+    assert any("noise" in e for e in validate_spec(huge, MEASURES))

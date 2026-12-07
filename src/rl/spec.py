@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -180,6 +181,13 @@ def validate_spec(spec: PolicySpec, measure_ids: list[str]) -> list[str]:
                 ok = False
             if not ok:
                 errors.append(f"{spec.agent.upper()} needs a positive whole `{key}`.")
+        if "init_log_std" in p:
+            try:
+                sigma = math.exp(float(p["init_log_std"]))
+            except (TypeError, ValueError, OverflowError):
+                sigma = float("nan")
+            if not 0.001 <= sigma <= 5.0:
+                errors.append(f"{spec.agent.upper()} needs a start noise σ between 0.001 and 5.")
         if spec.agent == "grpo" and "group_size" in p and int(p["group_size"] or 0) < 2:
             errors.append("GRPO needs a group of at least 2 rollouts per window.")
     if spec.method == "raw" and spec.order_cap_mult <= 0:
@@ -203,6 +211,7 @@ def build_spec(
     seed: int | None = None,
     training_forecasts: str = "as_is",
     early_stop: dict | None = None,
+    init_log_std: float | None = None,
 ) -> PolicySpec:
     """Spec with action parameters and agent hyperparameters filled from the config.
 
@@ -210,7 +219,8 @@ def build_spec(
     ``total_timesteps`` is derived from it so budgets compare across agents.
     ``early_stop`` overrides the config's ``EARLY_STOP_KEYS`` for PPO / GRPO; with early
     stopping off they are left out, so configuration keys of runs saved before the option
-    existed still match.
+    existed still match. ``init_log_std`` (log of the policy's start noise σ) overrides the
+    config's for PPO / GRPO; ``None`` keeps it.
     """
     if agent not in AGENTS:
         raise ValueError(f"Unknown or retired agent '{agent}'; choose from {list(AGENTS)}.")
@@ -219,6 +229,8 @@ def build_spec(
     if iterations is not None:
         params["iterations"] = int(iterations)
     params.update(early_stop or {})
+    if init_log_std is not None:
+        params["init_log_std"] = float(init_log_std)
     if not params.get("early_stop"):
         for key in EARLY_STOP_KEYS:
             params.pop(key, None)

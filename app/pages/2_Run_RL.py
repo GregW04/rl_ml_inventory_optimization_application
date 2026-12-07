@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import pathlib
 import sys
@@ -213,6 +214,18 @@ seeds_txt = p2.text_input(
     help=f"One training run per seed. Seed {project_seed} must be included: its weights are the ones shipped.",
 )
 
+cfg_log_std = float(agent_cfg.get("init_log_std", -2.3))
+cfg_sigma = round(math.exp(cfg_log_std), 3)
+sigma = p2.number_input(
+    "Start noise σ", min_value=0.01, max_value=2.0, value=min(max(cfg_sigma, 0.01), 2.0), step=0.05,
+    format="%.3f", key=f"rl_sigma_{agent}",
+    help="Standard deviation of the policy's exploration noise at the start, in action units (the order correction "
+    "is the action × max(anchor, floor × peak sales); σ = exp(init_log_std)). PPO learns only where its noise changes an integer order, so a larger start keeps "
+    "slow movers learning longer: 0.30 beat 0.10 in the sweep (−1.50 vs −1.26 pts, gated validation). "
+    "The noise still shrinks during training. The config's value is kept unless you change this.",
+)
+init_log_std = None if abs(float(sigma) - cfg_sigma) < 1e-9 else round(math.log(float(sigma)), 3)
+
 with st.expander(f"Anchor inputs · {default_anchor.describe()}"):
     st.caption(
         "The anchor projects stock through weeks k and k+1 with lost sales, then orders up "
@@ -266,7 +279,7 @@ spec = build_spec(
     base_cfg, run_id, method, agent, state, anchor,
     iterations=int(iterations) if iterations else None,
     floor_frac=floor_frac, order_cap_mult=cap_mult,
-    training_forecasts=training_forecasts, early_stop=early_stop,
+    training_forecasts=training_forecasts, early_stop=early_stop, init_log_std=init_log_std,
 )
 per_it = windows_per_iteration(agent, spec.agent_params)
 group = f" ({spec.agent_params.get('batch_windows')} windows × group of {spec.agent_params.get('group_size')})" \
