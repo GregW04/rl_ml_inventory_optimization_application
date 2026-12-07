@@ -1,5 +1,23 @@
 # RL-ML Inventory Optimization
 
+Every week a store has to decide how many units of each product to order from the warehouse. The order arrives
+two weeks later, so it has to cover sales that nobody knows yet. Order too much and the leftovers sit on the shelf
+(0.2 € per unit per week); order too little and customers leave empty-handed (1 € per lost sale). This tool makes
+those weekly orders for 599 product–store pairs of a real retail chain, with the data and the rules of the
+[VN2 Inventory Planning Challenge](https://supchains.com/vn2-inventory-competition/) (2025).
+
+It works in three steps. Machine-learning models forecast the coming weeks' sales, including a cautious high
+estimate for the week the order arrives. A simple, transparent rule turns that forecast into an order: it works out
+how much stock will be left by then and orders up to the high estimate. An optional reinforcement-learning (RL)
+agent, trained on simulated past weeks, then nudges that order up or down, and it is used only where it lowered the
+cost on weeks it had not trained on. Every result is the competition's own measure: the total cost in euros.
+
+The tool can also run week by week, as it would in production: as new sales arrive, it checks whether the forecasts
+have drifted, retrains or rolls back when needed and places the next orders. A Streamlit app runs each step and
+shows what it decided and why; MLflow keeps a record of every run.
+
+## How it works
+
 VN2-aligned inventory optimization ([VN2 Inventory Planning Challenge](https://supchains.com/vn2-inventory-competition/)):
 
 1. **Forecasting** — you choose the measures per horizon (h0 = this week, h1 = next week, h2 = delivery week): means, the median or any quantile, via CatBoost/LightGBM/XGBoost or an ensemble of them, refit every n weeks inside the RL training and validation blocks
