@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -20,7 +20,7 @@ def _easter_sunday(year: int) -> date:
     h = (19 * a + b - d - g + 15) % 30
     i = c // 4
     k = c % 4
-    l = (32 + 2 * e + 2 * i - h - k) % 7
+    l = (32 + 2 * e + 2 * i - h - k) % 7  # noqa: E741 - the algorithm's own variable names
     m = (a + 11 * h + 22 * l) // 451
     month = (h + l - 7 * m + 114) // 31
     day = ((h + l - 7 * m + 114) % 31) + 1
@@ -33,19 +33,33 @@ def _black_friday(year: int) -> date:
     # weekday: Mon=0 ... Sun=6; Thanksgiving = 4th Thursday
     first_thu_offset = (3 - nov1.weekday()) % 7
     thanksgiving = nov1.replace(day=1 + first_thu_offset + 21)
-    from datetime import timedelta
-
     return thanksgiving + timedelta(days=1)
 
 
+def _second_monday_of_november(year: int) -> date:
+    """Start of the retailer's mid-November promo week (seen 2021–2023 in the VN2 data)."""
+    nov1 = date(year, 11, 1)
+    return nov1 + timedelta(days=(7 - nov1.weekday()) % 7 + 7)
+
+
+# Events available to the holiday features, in display order.
+EVENTS: tuple[str, ...] = (
+    "new_year", "easter", "halloween", "november_promo", "black_friday", "christmas", "summer_peak",
+)
+
+
 def _holiday_dates_for_year(year: int) -> dict[str, date]:
-    """Global-ish retail holidays mapped to a single anchor date per year."""
+    """Retail events mapped to a single anchor date per year (its week is the event week)."""
     return {
         "new_year": date(year, 1, 1),
         "easter": _easter_sunday(year),
         "halloween": date(year, 10, 31),
+        # Not ISO week 45/46: the promo starts on the second Monday of November each year.
+        "november_promo": _second_monday_of_november(year),
         "black_friday": _black_friday(year),
-        "christmas": date(year, 12, 25),
+        # Shopping peaks the week containing Christmas Eve; anchoring on Dec 25 puts the
+        # event one week late whenever Christmas falls on a Monday (2023).
+        "christmas": date(year, 12, 24),
         "summer_peak": date(year, 7, 15),
     }
 
@@ -123,45 +137,34 @@ def add_calendar_features(
     if not hol_cfg.get("enabled", True):
         return out
 
-    events = hol_cfg.get(
-        "events",
-        ["new_year", "easter", "halloween", "black_friday", "christmas", "summer_peak"],
-    )
+    events = hol_cfg.get("events", list(EVENTS))
     weeks_until_max = hol_cfg.get("weeks_until_max", 4)
     weeks_since_max = hol_cfg.get("weeks_since_max", 2)
 
+    # Distances come from the event calendar itself, not from the weeks present in the panel, so
+    # a week's values don't depend on where the panel stops: a serving panel ends at the decision
+    # week, and an event 2 weeks ahead must read 2 there too (tests/test_feature_pit.py).
     min_d, max_d = out[date_col].min(), out[date_col].max()
-    hol_cal = _build_holiday_calendar(min_d, max_d, events)
-
-    unique_dates = pd.DataFrame({date_col: sorted(out[date_col].unique())})
-
+    hol_cal = _build_holiday_calendar(
+        min_d - pd.Timedelta(weeks=weeks_since_max + 1),
+        max_d + pd.Timedelta(weeks=weeks_until_max + 1),
+        events,
+    )
+    dates = np.sort(out[date_col].unique()).astype("datetime64[ns]")
+    week = np.timedelta64(7, "D")
+    feats = pd.DataFrame({date_col: dates})
     for event in events:
-        event_weeks = hol_cal.loc[hol_cal["event"] == event, ["date", "is_holiday_week"]]
-        event_weeks = event_weeks.rename(columns={"date": date_col})
+        weeks = np.sort(hol_cal.loc[hol_cal["event"] == event, "date"].to_numpy(dtype="datetime64[ns]"))
+        nxt = np.searchsorted(weeks, dates, side="left")  # first event week on or after the date
+        until = np.full(len(dates), weeks_until_max + 1)
+        has_next = nxt < len(weeks)
+        until[has_next] = (weeks[nxt[has_next]] - dates[has_next]) // week
+        prv = np.searchsorted(weeks, dates, side="right") - 1  # last event week on or before it
+        since = np.full(len(dates), weeks_since_max + 1)
+        has_prev = prv >= 0
+        since[has_prev] = (dates[has_prev] - weeks[prv[has_prev]]) // week
+        feats[f"{event}_weeks_until"] = np.clip(until, 0, weeks_until_max)
+        feats[f"{event}_is_holiday"] = np.isin(dates, weeks).astype(int)
+        feats[f"{event}_weeks_since"] = np.clip(since, 0, weeks_since_max)
 
-        merged = unique_dates.merge(event_weeks, on=date_col, how="left")
-        merged["is_holiday_week"] = merged["is_holiday_week"].fillna(0).astype(int)
-
-        # weeks until next holiday week
-        hol_idx = merged.index[merged["is_holiday_week"] == 1].tolist()
-        until = np.full(len(merged), weeks_until_max + 1)
-        for i in range(len(merged)):
-            future = [h for h in hol_idx if h >= i]
-            if future:
-                until[i] = min(future[0] - i, weeks_until_max + 1)
-        merged[f"{event}_weeks_until"] = np.clip(until, 0, weeks_until_max)
-        merged[f"{event}_is_holiday"] = merged["is_holiday_week"]
-
-        # weeks since last holiday week
-        since = np.full(len(merged), weeks_since_max + 1)
-        for i in range(len(merged)):
-            past = [h for h in hol_idx if h <= i]
-            if past:
-                since[i] = min(i - past[-1], weeks_since_max + 1)
-        merged[f"{event}_weeks_since"] = np.clip(since, 0, weeks_since_max)
-
-        drop_cols = ["is_holiday_week"]
-        feat_cols = [c for c in merged.columns if c not in [date_col] + drop_cols]
-        out = out.merge(merged[[date_col] + feat_cols], on=date_col, how="left")
-
-    return out
+    return out.merge(feats, on=date_col, how="left")

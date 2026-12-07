@@ -10,16 +10,29 @@ build/
 
 # MLflow
 mlruns.db
+mlruns.db-wal
+mlruns.db-shm
 mlruns/
 mlartifacts/
 .mlflow/
 
 # Generated artifacts (re-created by running the pipelines)
 artifacts/
+vendor/vn2_official/
 catboost_info/
 
 # Backups and temp
 ._backup/
+/backups/
+/archive/
+*.db.bak
+
+# Ops loop state and Airflow (local only; MLflow is the record). Anchored to the repo root:
+# a bare `ops/` would also hide the src/ops package.
+/ops/
+/airflow_home/
+/.venv-airflow/
+/.env
 
 # OS / editors
 .DS_Store
@@ -28,3 +41,11 @@ catboost_info/
 
 # Jupyter
 *.ipynb_checkpoints/
+
+# Thesis drafts, decks and old course reports (local only; never published with the code)
+/Claude outputs/
+/pptx_work/
+docs/*.pdf
+docs/*.tex
+docs/*.zip
+docs/figures/
